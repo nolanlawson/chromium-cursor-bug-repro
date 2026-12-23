@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Cursor bug</title>
+<pre id=display></pre>
+<script>
+const NUM = 4
+
+const req = indexedDB.open('' + Math.random())
+req.onupgradeneeded = () => {
+  const store = req.result.createObjectStore('a', { keyPath: 'id' })
+  for (let id = 1; id <= NUM; id++) {
+    store.add({ id })
+  }
+}
+
+req.onsuccess = () => {
+  const db = req.result
+  const store = db.transaction('a', 'readwrite').objectStore('a')
+  const seen = []
+  store.openCursor().onsuccess = (e) => {
+    const cursor = e.target.result
+    if (cursor) {
+      seen.push(cursor.key)
+      if (cursor.key === NUM) {
+        store.put({ id: NUM + 1 })
+      }
+      cursor.continue()
+    } else {
+      display.innerHTML = 'seen: ' + JSON.stringify(seen)
+    }
+  }
+}
+</script>
